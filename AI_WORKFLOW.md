@@ -8,7 +8,7 @@ I used AI because I wanted to compare different ideas before choosing one, and I
 
 **What I decided:** I chose TypeScript and SQLite, so anyone can run the project without a database server. I also set the order of the work: understand the brief, study the problems, compare solutions, challenge the plan, and only then build.
 
-**What I used Claude for:**  I used Claude to compare designs, to learn how to build the project, explore possible solutions, and get feedback to identify mistakes ,improve the overall quality of my work and draft the documentation. It proposed the table design and update rules and I had it challenge them before any code was written. I also used its feedback to find mistakes, improve the project and learn how it works.
+**What I used Claude for:** I used Claude to compare designs, learn how to build the project, explore possible solutions, and get feedback to identify mistakes, improve the overall quality of my work and draft the documentation. Claude also wrote the code and tests. It proposed the table design and update rules, and I had it challenge them before any code was written.
 
 ## 2. How did I use AI to think through the problem?
 
@@ -56,7 +56,7 @@ These are the worst kind of mistake, because the profile looks fine but is wrong
 
 ### Trying real AI
 
-I also created a Gemini key, and  connected it and compared it with the rules on the same 51 made-up notes. Gemini got 37 exactly right and the rules got 42, but the rules had been improved using those notes.
+I also created a Gemini key, and had Claude connect it and compare it with the rules on the same 51 made-up notes. Gemini got 37 exactly right and the rules got 42, but the rules had been improved using those notes.
 
 Gemini missed the Discord bot in the brief's own example. A clearer prompt fixed that, but the total was then 34 and 35 in two runs. Fixing one example did not make the AI better overall, so every prompt change needs to be checked against all the notes.
 
