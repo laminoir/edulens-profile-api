@@ -120,7 +120,7 @@ A unique constraint on student, category and normalized name lets the database i
 | Trusting an AI confidence score | Models [tend to be overconfident](https://arxiv.org/abs/2306.13063) |
 | Fuzzy name matching | Would catch typos, but could merge Java and JavaScript |
 
-**Assumptions where the brief is silent:** the first note creates the student, "recent" means the last 20 changes, and a note with nothing recognizable is saved with no changes.
+**Assumptions where the brief is silent:** the first note creates the student, "recent" means the last 20 changes, and a note with nothing recognizable is saved, with a warning in the response instead of changes.
 
 ## Known limits
 

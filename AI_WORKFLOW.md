@@ -30,7 +30,7 @@ The same prompt also made the design smaller. Four item statuses became two.
 
 ### A mistake my own note exposed
 
-I wrote this note and sent it through the app:
+I wrote this note, and Claude ran it through the app:
 
 > I wanted to become a software engineer before, but now I'm also interested in HR and project management.
 

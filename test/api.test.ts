@@ -64,6 +64,10 @@ test("repeated and conflicting notes create no duplicates and lose no history", 
   assert.ok(names(updated.past.goals).includes("software engineer"));
   assert.deepEqual(names(updated.current.interests), ["HR", "project management"]);
 
+  // A note the app cannot understand is reported, not silently accepted.
+  const vague = await send({ text: "Had a busy week" });
+  assert.deepEqual([vague.json().changes.length, vague.json().warnings.length], [0, 1]);
+
   // Two notes at once: the older one is slower, but the newer one must still win.
   const slow = setup(async (note) => {
     await setTimeout(note.includes("joined") ? 50 : 1);
