@@ -99,13 +99,13 @@ If the AI fails, the API returns 502 and keeps the note. It does not quietly swi
 |---|---|---|
 | Rules | 42 of 51 | almost instant |
 | Gemini, first prompt | 37 of 51 | 1.1 s |
-| Gemini, clearer prompt (current) | 34 of 51 | 3.2 s |
+| Gemini, clearer prompt (current), two runs | 34 and 35 of 51 | 3.2 s and 1.3 s |
 
 This does not show that the rules are better. They were improved using these notes, and an exact match also rejects different wording, such as "Rust" instead of "learn Rust". With the first prompt, Gemini got 8 of the 9 notes the rules miss exactly right.
 
-- The first prompt missed the Discord bot in the brief's own example. The clearer prompt fixed that, but other notes got worse, so it is not better overall. Each prompt ran once, and AI answers vary between runs.
-- Both prompts turned "I want to quit the swimming team" into a team the student had already left.
-- In each run, one reply quoted words that were not in the note. The quote check rejected it.
+- The first prompt missed the Discord bot in the brief's own example. The clearer prompt fixed that, but other notes got worse, so it is not better overall. These are only three runs, and the same prompt gave different answers and speeds each time.
+- Every run turned "I want to quit the swimming team" into a team the student had already left.
+- In each run, one reply quoted words that were not in the note. In the first two runs the whole reply was rejected. Now only the unsupported fact is left out, and the last run kept the rest.
 - Some calls were refused or timed out because the service was busy, and had to be retried.
 
 `npm run compare` starts 5 notes a minute, because free plans have low limits. Set `NOTES_PER_MINUTE` to change this.
@@ -198,7 +198,7 @@ The rules already miss about a third of new notes, so they would be replaced by 
 **3. Slow responses.** At one note per student per week, the average is only 50,000 ÷ 604,800 seconds ≈ 0.08 notes per second. Bursts are the real problem. If 5,000 students write within 10 minutes and each AI call takes 3 seconds, about 8.3 × 3 = 25 calls are in progress at once.
 *Change:* return `202 Accepted` after saving the note and let a background worker process `pending` notes. The status column already supports this. Each student's notes must still be processed in order, so the in-memory queue would become a shared one. With several workers I would also move to PostgreSQL, because SQLite allows [one write transaction at a time](https://www.sqlite.org/lang_transaction.html).
 
-**4. Cost.** In the comparison, Gemini used about 330 input and 88 output tokens per note. At [the listed price](https://ai.google.dev/gemini-api/docs/pricing) of $0.30 and $2.50 per million tokens (checked 25 December 2026), 50,000 notes would cost about $5 + $11 = **$16 per week**. A stronger model, longer notes and retries would cost more.
+**4. Cost.** In the comparison, Gemini used about 330 input and 90 output tokens per note. At [the listed price](https://ai.google.dev/gemini-api/docs/pricing) of $0.30 and $2.50 per million tokens (checked 25 December 2026), 50,000 notes would cost about $5 + $11 = **$16 per week**. A stronger model, longer notes and retries would cost more.
 *Change:* record tokens per note and set a budget alert.
 
 ## AI use

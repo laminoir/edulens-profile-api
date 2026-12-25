@@ -67,7 +67,7 @@ Passing tests did not mean the code understood the notes, so checking against re
 
 I also connected Google Gemini as an option, and had Claude compare it with the rules on the same 51 made-up notes. Gemini got 37 exactly right and the rules got 42, but the rules had been improved using those notes.
 
-Gemini missed the Discord bot in the brief's own example. A clearer prompt fixed that, but the total went down to 34, partly because Gemini worded some answers differently. Fixing one example did not make the AI better overall, so every prompt change needs to be checked against all the notes.
+Gemini missed the Discord bot in the brief's own example. A clearer prompt fixed that, but the total was then 34 and 35 in two runs, partly because Gemini worded some answers differently. Fixing one example did not make the AI better overall, so every prompt change needs to be checked against all the notes.
 
 ## 3. How would I go forward from here?
 
