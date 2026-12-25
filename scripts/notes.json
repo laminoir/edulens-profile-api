@@ -1,0 +1,12 @@
+[
+  {"note": "I dropped biology club, built a Discord bot in TypeScript, and now want a remote backend internship.", "expected": ["end experience: biology club", "add experience: Discord bot", "add skill: TypeScript", "add goal: remote backend internship"]},
+  {"note": "I haven't dropped chess club.", "expected": []},
+  {"note": "I don't know TypeScript.", "expected": []},
+  {"note": "I want to become a designer instead of a data scientist.", "expected": ["add goal: designer", "end goal: data scientist"]},
+  {"note": "I'm learning TS and SQL.", "expected": ["add skill: TypeScript", "add skill: SQL"]},
+  {"note": "I'm no longer interested in robotics but I love astronomy.", "expected": ["end interest: robotics", "add interest: astronomy"]},
+  {"note": "I want to learn Rust.", "expected": ["add goal: learn Rust"]},
+  {"note": "Spent the weekend at a hackathon, our team came second!", "expected": ["add experience: hackathon"]},
+  {"note": "I dropped my phone yesterday.", "expected": []},
+  {"note": "Been getting really good at Figma lately.", "expected": ["add skill: Figma"]}
+]

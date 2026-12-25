@@ -1,0 +1,152 @@
+# EduLens Profile API
+
+A small API that turns short student notes into a structured profile, and shows which note caused each change.
+
+**Stack:** TypeScript, Fastify, Zod, SQLite. No AI key or database server is needed.
+
+## Run it
+
+Requires Node.js 22 or newer.
+
+```bash
+npm install
+npm start
+```
+
+The server listens on `http://localhost:3000`. To change the port or database path, copy `.env.example` to `.env`.
+
+```bash
+npm test             # 3 automated tests
+npm run check:notes  # runs the extractor on 10 varied notes, including ones it gets wrong
+```
+
+## Try both endpoints
+
+**Send a note**
+
+```bash
+curl -X POST http://localhost:3000/students/maya/updates \
+  -H "Content-Type: application/json" \
+  -d '{"text":"I dropped biology club, built a Discord bot in TypeScript, and now want a remote backend internship."}'
+```
+
+**Read the profile**
+
+```bash
+curl http://localhost:3000/students/maya/profile
+```
+
+Shortened response:
+
+```json
+{
+  "studentId": "maya",
+  "current": {
+    "skills": [{ "name": "TypeScript", "lastChangedByNote": 1 }],
+    "interests": [],
+    "experiences": [{ "name": "Discord bot", "lastChangedByNote": 1 }],
+    "goals": [{ "name": "remote backend internship", "lastChangedByNote": 1 }]
+  },
+  "past": { "experiences": [{ "name": "biology club", "lastChangedByNote": 1 }] },
+  "recentChanges": [
+    {
+      "action": "ended",
+      "category": "experience",
+      "name": "biology club",
+      "reason": "Student stopped doing this",
+      "quote": "I dropped biology club",
+      "noteId": 1
+    }
+  ]
+}
+```
+
+**Send something invalid**
+
+```bash
+curl -X POST http://localhost:3000/students/maya/updates \
+  -H "Content-Type: application/json" -d '{"text":"   "}'
+```
+
+```json
+{ "error": { "code": "INVALID_INPUT", "message": "The note is empty" } }
+```
+
+| Status | Meaning |
+|---|---|
+| 201 | New note saved and processed |
+| 200 | Profile returned, or the note matched the student's latest one and was reused |
+| 400 | Empty, too long (over 2,000 characters) or malformed input |
+| 404 | No notes have been received for this student |
+| 502 | Extraction failed. The note is saved, the profile is unchanged, and sending it again retries it |
+
+## How it works
+
+1. **Validate** the request.
+2. **Save the note.** It is the only thing that cannot be recreated.
+3. **Extract** a list of `add` and `end` operations.
+4. **Check the result** as untrusted data: valid JSON, expected shape, and every quote present in the note.
+5. **Update the profile and change log** in one transaction.
+
+| Table | Purpose |
+|---|---|
+| `students` | One row per student |
+| `notes` | Every accepted note, with its processing status |
+| `profile_items` | Current state. Items are `active` or `ended`, never deleted |
+| `profile_changes` | What changed, why, and the note and words behind it |
+
+A unique constraint on student, category and normalized name lets the database itself prevent duplicate items.
+
+## Decisions
+
+**Ending is not deleting.** Leaving biology club changes the present, not the past. If the club was never recorded, it is added directly to `past`, because the note proves it once existed.
+
+**Goals are kept unless the note is clear.** "I also want to teach" adds a goal, and "design instead of data science" replaces one. "I changed my mind, I want design" replaces the old goal only if there is exactly one. With several, all are kept and the response includes a warning. An extra goal is easy to notice; one that disappears by mistake is not.
+
+**Only the latest note is checked for repeats.** This absorbs retries and double-clicks. Rejecting every repeat would stop a student from returning to an earlier goal in the same words.
+
+**A matching quote is not proof.** It catches invented facts and explains each change, but a real quote can still be misunderstood.
+
+**Assumptions where the brief is silent:** the first note creates the student, "recent" means the last 20 changes, and a note with nothing recognizable is saved with no changes.
+
+## Known limits
+
+The extractor uses rules. It understands phrasings such as:
+
+- **Experiences:** built, created, developed, launched, joined, volunteered at, interned at, worked on
+- **Endings:** dropped, quit, resigned from, no longer interested in, no longer want
+- **Goals:** want, hope, plan, aim, would like
+- **Interests:** interested in, passionate about, love, enjoy
+- **Skills:** a short list in `src/skills.ts`, when the student says they use, know or are learning them
+
+It extracts 7 of the 10 notes in `scripts/notes.json` exactly as expected. That is a small hand-picked set, not an accuracy estimate. The misses:
+
+| Note | Problem |
+|---|---|
+| "Spent the weekend at a hackathon…" | Unknown phrasing, so nothing is extracted |
+| "Been getting really good at Figma lately." | Unknown phrasing, so nothing is extracted |
+| "I dropped my phone yesterday." | **Wrong:** recorded as an ended experience |
+
+The third kind matters most, because the profile looks correct but is not. Two more limits:
+
+- In "I love Java and JavaScript", only the first interest is saved.
+- A failed note is retried only if it is sent again before another note.
+
+There is no authentication, as the brief asks, so this should not hold real student data yet.
+
+## Next steps: 50,000 students and real AI calls
+
+These are estimates to test, not measurements. The API already logs extraction time and the number of changes per note, which gives a starting point.
+
+**1. Slow responses.** At one note per student per week, the average is only 50,000 ÷ 604,800 seconds ≈ 0.08 notes per second. Bursts are the real problem. If 5,000 students write within 10 minutes and each AI call takes 3 seconds, about 8.3 × 3 = 25 calls are in progress at once.
+*Change:* return `202 Accepted` after saving the note and let a background worker process `pending` notes. The status column already supports this. Notes from one student must be processed in order, so a slow older note cannot overwrite a newer one. With several workers I would also move to PostgreSQL, because SQLite allows [one write transaction at a time](https://www.sqlite.org/lang_transaction.html).
+
+**2. AI mistakes.** Google's own documentation warns that output can match a schema and still be [semantically incorrect](https://ai.google.dev/gemini-api/docs/structured-output).
+*Change:* grow `notes.json` into a larger set reviewed by people, and run it before every prompt or model change. Ask students to confirm only the risky changes, such as ending a goal.
+
+**3. Cost and privacy.** Assume 600 input and 200 output tokens per note. At [Gemini 4 Hydrogen's listed price](https://ai.google.dev/gemini-api/docs/pricing) of $1.50 and $7.50 per million tokens (checked 25 December 2026), 50,000 notes cost $45 + $75 = **$120 per week**, or about $0.0024 each. Thinking tokens and retries would add to this.
+*Change:* record tokens per note and set a budget alert. At this price, privacy deserves more attention than cost: [Gemini's terms](https://ai.google.dev/gemini-api/terms) say not to submit personal information to the free tier, and do not allow use in services likely to be accessed by under-18s. The provider has to be chosen with that in mind.
+
+## AI use
+
+This project was built with substantial help from Claude. See [AI_WORKFLOW.md](AI_WORKFLOW.md).
