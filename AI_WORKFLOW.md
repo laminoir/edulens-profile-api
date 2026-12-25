@@ -26,7 +26,7 @@ My prompt:
 
 The plan had no rule for "I changed my mind, I want design" when a student has several goals. Now the old goal is replaced only if there is exactly one. If there are more, all of them stay and the response includes a warning. The downside is that old goals can stay on the profile too long.
 
-The same prompt also made the design smaller. Four item statuses became two, and a check for notes finishing out of order was left for later.
+The same prompt also made the design smaller. Four item statuses became two.
 
 ### Mistakes in the AI's code, and how they were caught
 
@@ -43,6 +43,8 @@ The debate club mistake was the worst, because the profile looked fine but was w
 
 To check that the new rules did not only fit those sentences, 10 new notes were written before running them. 8 of the 10 were right the first time. A later check with unusual notes found that "I left biology club" did nothing, so that was fixed too. The README lists the notes from this set that still fail.
 
+A final review found one more problem: with a slow AI, "I joined chess club" could finish after "I quit chess club" and win. Each student's notes are now processed in order. The new test was checked by removing the fix and confirming that it fails.
+
 Passing tests did not mean the code understood the notes, so checking against realistic notes is now part of the project.
 
 ## 3. How would I go forward from here?
@@ -50,7 +52,7 @@ Passing tests did not mean the code understood the notes, so checking against re
 With 50,000 students and real AI calls, I expect these problems first:
 
 1. **AI mistakes.** The debate club example shows why I put this first: a wrong update can look correct, so nobody notices it. I would collect more real examples, check them by hand, and test every prompt change against them. Students would confirm risky changes, such as ending a goal.
-2. **Slow responses.** Many students may send notes at the same time. The API already saves the note first, so it could reply immediately and let a background worker do the AI call. Notes from the same student must still be handled in order.
+2. **Slow responses.** Many students may send notes at the same time. The API already saves the note first, so it could reply immediately and let a background worker do the AI call. Each student's notes are already handled in order on one server, but several servers would need a shared queue.
 3. **Cost and privacy.** The README estimates about $120 per week for 50,000 notes, based on token counts I assumed. Privacy matters more than that cost, because student notes are personal and free AI plans may use them to improve their products.
 
 Before changing anything, I would measure how long AI calls take, how often they fail, and how often the result is wrong.

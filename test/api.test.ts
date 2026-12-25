@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setTimeout } from "node:timers/promises";
 import { buildApp } from "../src/app.ts";
 import { openDb } from "../src/db.ts";
 import type { Extractor } from "../src/extraction.ts";
@@ -56,6 +57,15 @@ test("repeated and conflicting notes create no duplicates and lose no history", 
   assert.deepEqual(names((await profile()).past.experiences), ["debate club"]);
   const rejoined = await send({ text: "I rejoined Debate Club!" });
   assert.equal(rejoined.json().changes[0].action, "reactivated");
+
+  // Two notes at once: the older one is slower, but the newer one must still win.
+  const slow = setup(async (note) => {
+    await setTimeout(note.includes("joined") ? 50 : 1);
+    return ruleBasedExtractor(note);
+  });
+  await Promise.all([slow.send({ text: "I joined chess club" }), slow.send({ text: "I quit chess club" })]);
+  const { current, past } = await slow.profile();
+  assert.deepEqual([names(current.experiences), names(past.experiences)], [[], ["chess club"]]);
 });
 
 test("bad input and broken AI output are handled without losing the note", async () => {

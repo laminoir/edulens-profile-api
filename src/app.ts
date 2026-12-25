@@ -3,8 +3,10 @@ import { z } from "zod";
 import type { Db } from "./db.ts";
 import type { Extractor } from "./extraction.ts";
 import { addNote, getProfile, NoteNotProcessedError } from "./profile.ts";
+import { createOrderedQueue } from "./queue.ts";
 
 const MAX_NOTE_LENGTH = 2000;
+const EXTRACTION_TIMEOUT_MS = 15_000;
 
 const params = z.object({
   id: z.string().regex(/^[\w-]{1,64}$/, "Student ID may only contain letters, numbers, - and _ (64 characters at most)"),
@@ -22,7 +24,8 @@ const body = z.object(
 
 const problem = (code: string, message: string, extra = {}) => ({ error: { code, message, ...extra } });
 
-export function buildApp(db: Db, extract: Extractor, options: { logger?: boolean } = {}) {
+export function buildApp(db: Db, extract: Extractor, options: { logger?: boolean; extractionTimeoutMs?: number } = {}) {
+  const deps = { db, extract, inOrder: createOrderedQueue(), timeoutMs: options.extractionTimeoutMs ?? EXTRACTION_TIMEOUT_MS };
   const app = Fastify({
     logger: options.logger ?? false,
     bodyLimit: 64 * 1024,
@@ -35,7 +38,7 @@ export function buildApp(db: Db, extract: Extractor, options: { logger?: boolean
   app.post("/students/:id/updates", async (request, reply) => {
     const { id } = params.parse(request.params);
     const { text } = body.parse(request.body);
-    const { isNew, extractionMs, ...result } = await addNote(db, extract, id, text);
+    const { isNew, extractionMs, ...result } = await addNote(deps, id, text);
     // The note itself is never logged: it is the student's personal data.
     request.log.info({ noteId: result.note.id, extractionMs, changes: result.changes.length }, "note processed");
     return reply.code(isNew ? 201 : 200).send(result);

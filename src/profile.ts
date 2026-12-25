@@ -1,11 +1,12 @@
 import type { Db } from "./db.ts";
 import { ExtractionError, parseExtraction, type Extraction, type Extractor, type Operation } from "./extraction.ts";
+import { withTimeout, type RunInOrder } from "./queue.ts";
 import { canonicalSkill } from "./skills.ts";
 
 const RECENT_CHANGES = 20;
 
 type Category = Operation["category"];
-type Note = { id: number; text: string; status: "pending" | "processed" | "failed" };
+type NoteStatus = "pending" | "processed" | "failed";
 type Item = { id: number; category: Category; name: string; status: "active" | "ended" };
 type Change = { action: "added" | "ended" | "reactivated"; category: Category; name: string; reason: string; quote: string; noteId: number };
 
@@ -21,51 +22,60 @@ const now = () => new Date().toISOString();
 const normalize = (name: string) =>
   name.normalize("NFKC").toLowerCase().replace(/^(?:an?|the|my|our)\s+/, "").replace(/\s+/g, " ").trim();
 
-export async function addNote(db: Db, extract: Extractor, studentId: string, text: string) {
-  // 1. Save the note before anything can fail. It is the one thing we cannot recreate.
-  const { note, isNew } = saveNote(db, studentId, text);
-  if (note.status === "processed") {
-    return { note: { id: note.id, status: note.status }, isNew, changes: [], warnings: ["This is the same as the student's latest note, so nothing changed."], extractionMs: 0 };
+type Dependencies = { db: Db; extract: Extractor; inOrder: RunInOrder; timeoutMs: number };
+
+export async function addNote(deps: Dependencies, studentId: string, text: string) {
+  // Save the note before anything can fail. It is the one thing we cannot recreate.
+  const { noteId, isNew } = saveNote(deps.db, studentId, text);
+
+  // Each student's notes are processed in arrival order. Otherwise a slow "I joined chess club"
+  // could finish after "I quit chess club" and win.
+  const result = await deps.inOrder(studentId, () => processNote(deps, studentId, noteId, text));
+  return { ...result, isNew };
+}
+
+async function processNote({ db, extract, timeoutMs }: Dependencies, studentId: string, noteId: number, text: string) {
+  const { status } = db.prepare("SELECT status FROM notes WHERE id = ?").get(noteId) as { status: NoteStatus };
+  if (status === "processed") {
+    return { note: { id: noteId, status }, changes: [], warnings: ["This is the same as the student's latest note, so nothing changed."], extractionMs: 0 };
   }
 
-  // 2. Extract outside any transaction, so a slow AI call never holds the database lock.
+  // Extract outside any transaction, so a slow AI call never holds the database lock.
   const started = performance.now();
   let extraction: Extraction;
   try {
-    extraction = parseExtraction(await extract(text), text);
+    const raw = await withTimeout(extract(text), timeoutMs, () => new ExtractionError("The extractor took too long"));
+    extraction = parseExtraction(raw, text);
   } catch (error) {
-    db.prepare("UPDATE notes SET status = 'failed' WHERE id = ? AND status = 'pending'").run(note.id);
+    db.prepare("UPDATE notes SET status = 'failed' WHERE id = ?").run(noteId);
     const message = error instanceof ExtractionError ? error.message : "The extractor could not be reached";
-    throw new NoteNotProcessedError(note.id, message);
+    throw new NoteNotProcessedError(noteId, message);
   }
   const extractionMs = Math.round(performance.now() - started);
 
-  // 3. Profile, log and note status change together or not at all.
+  // Profile, log and note status change together or not at all.
   const { changes, warnings } = db.transaction(() => {
-    const result = applyExtraction(db, studentId, note.id, extraction);
-    db.prepare("UPDATE notes SET status = 'processed' WHERE id = ?").run(note.id);
+    const result = applyExtraction(db, studentId, noteId, extraction);
+    db.prepare("UPDATE notes SET status = 'processed' WHERE id = ?").run(noteId);
     return result;
   }).immediate();
 
-  return { note: { id: note.id, status: "processed" as const }, isNew, changes, warnings, extractionMs };
+  return { note: { id: noteId, status: "processed" as const }, changes, warnings, extractionMs };
 }
 
-function saveNote(db: Db, studentId: string, text: string): { note: Note; isNew: boolean } {
+function saveNote(db: Db, studentId: string, text: string): { noteId: number; isNew: boolean } {
   return db.transaction(() => {
     db.prepare("INSERT OR IGNORE INTO students (id, created_at) VALUES (?, ?)").run(studentId, now());
 
     // Only the latest note is compared. Blocking all repeats would stop a student
     // from returning to an earlier goal in the same words.
-    const latest = db.prepare("SELECT id, text, status FROM notes WHERE student_id = ? ORDER BY id DESC LIMIT 1").get(studentId) as Note | undefined;
-    if (latest?.text === text) {
-      if (latest.status === "failed") db.prepare("UPDATE notes SET status = 'pending' WHERE id = ?").run(latest.id);
-      return { note: latest, isNew: false };
-    }
+    const latest = db.prepare("SELECT id, text FROM notes WHERE student_id = ? ORDER BY id DESC LIMIT 1").get(studentId) as { id: number; text: string } | undefined;
+    if (latest?.text === text) return { noteId: latest.id, isNew: false };
 
     const { lastInsertRowid } = db
       .prepare("INSERT INTO notes (student_id, text, status, created_at) VALUES (?, ?, 'pending', ?)")
       .run(studentId, text, now());
-    return { note: { id: Number(lastInsertRowid), text, status: "pending" as const }, isNew: true };
+    return { noteId: Number(lastInsertRowid), isNew: true };
   }).immediate();
 }
 
