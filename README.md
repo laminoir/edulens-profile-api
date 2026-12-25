@@ -17,7 +17,7 @@ The server listens on `http://localhost:3000`. To change the port or database pa
 
 ```bash
 npm test             # 3 automated tests
-npm run check:notes  # runs the extractor on 20 varied notes, including ones it gets wrong
+npm run check:notes  # runs the extractor on 21 varied notes, including ones it gets wrong
 ```
 
 ## Try both endpoints
@@ -116,12 +116,12 @@ A unique constraint on student, category and normalized name lets the database i
 The extractor uses rules. It understands phrasings such as:
 
 - **Experiences:** built, created, developed, launched, joined, started, won, volunteered at, interned at, worked on
-- **Endings:** dropped, quit, resigned from, left (a club, team, job or course), no longer interested in, used to love, no longer want
+- **Endings:** dropped, quit, resigned from, left (a club, team, job or course), no longer interested in, used to love, no longer want, wanted to be (with "before" or "at first")
 - **Goals:** want, hope to, plan to, aim to, would like, my goal is to
 - **Interests:** interested in, passionate about, love, enjoy
 - **Skills:** a short list in `src/skills.ts`, when the student says they use, know, are learning or are good at them
 
-It extracts 17 of the 20 notes in `scripts/notes.json` exactly as expected. The last 10 were unseen when first run, and 8 passed. The rules have been extended since, so 17 of 20 is a regression check on a small hand-written set, not an accuracy estimate. The misses:
+It extracts 18 of the 21 notes in `scripts/notes.json` exactly as expected. Ten of them were unseen when first run, and 8 passed. The rules have been extended since, so 18 of 21 is a regression check on a small hand-written set, not an accuracy estimate. The misses:
 
 | Note | Problem |
 |---|---|

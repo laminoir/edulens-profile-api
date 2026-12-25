@@ -58,6 +58,12 @@ test("repeated and conflicting notes create no duplicates and lose no history", 
   const rejoined = await send({ text: "I rejoined Debate Club!" });
   assert.equal(rejoined.json().changes[0].action, "reactivated");
 
+  // A goal described in the past is kept as an old goal, not ignored.
+  await send({ text: "I wanted to become a software engineer before, but now I'm also interested in HR and project management." });
+  const updated = await profile();
+  assert.ok(names(updated.past.goals).includes("software engineer"));
+  assert.deepEqual(names(updated.current.interests), ["HR", "project management"]);
+
   // Two notes at once: the older one is slower, but the newer one must still win.
   const slow = setup(async (note) => {
     await setTimeout(note.includes("joined") ? 50 : 1);

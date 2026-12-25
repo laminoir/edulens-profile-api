@@ -18,5 +18,6 @@
   {"note": "I just started a podcast about history.", "expected": ["add experience: podcast about history"]},
   {"note": "I don't enjoy maths anymore, but I am learning Java and Docker.", "expected": ["end interest: maths", "add skill: Java", "add skill: Docker"]},
   {"note": "Thinking about switching from law to medicine.", "expected": ["add goal: medicine", "end goal: law"]},
-  {"note": "Hope everyone had a great holiday!", "expected": []}
+  {"note": "Hope everyone had a great holiday!", "expected": []},
+  {"note": "I wanted to become a software engineer before, but now I'm also interested in HR and project management. This week I'm busy with my internship tasks and learning new things while trying to improve my coding skills.", "expected": ["end goal: software engineer", "add interest: HR", "add interest: project management"]}
 ]

@@ -28,7 +28,17 @@ The plan had no rule for "I changed my mind, I want design" when a student has s
 
 The same prompt also made the design smaller. Four item statuses became two.
 
-### Mistakes in the AI's code, and how they were caught
+### A mistake my own note exposed
+
+I wrote this note and sent it through the app:
+
+> I wanted to become a software engineer before, but now I'm also interested in HR and project management.
+
+The app saved HR and project management, but ignored software engineering completely. We looked at three options: ignore it, save it as a current goal, or save it as an old goal. I chose an old goal. "Before" describes the past, and old goals are still part of a student's journey.
+
+Claude changed the rule, and my note is now in the automated tests. The rule needs a word such as "before", because "I always wanted to be a pilot" does not mean the goal is over.
+
+### More mistakes in the AI's code
 
 All the tests passed, but I did not stop there. I had Claude use the app like a real student, with 34 everyday notes. This exposed mistakes the tests had missed:
 

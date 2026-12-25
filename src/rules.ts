@@ -10,6 +10,8 @@ const I_DID = String.raw`^(?:.*\bI(?:'ve| have)?\s+|we\s+)?(?:(?:just|also|now|r
 const ABOUT_SOMEONE_ELSE = /^(?:he|she|they|my (?:friend|brother|sister|mother|mom|father|dad|cousin|classmate|teacher|parent)s?)\b/i;
 const NEGATED = /\b(?:not|never|stopped|gave up|\w+n't)\b/i;
 const END_GOAL = /\b(?:no longer want|(?:don't|do not) want(?=.*\banymore\b))(?: to)?(?: (?:be|become))?\s+(.+)/i;
+// "I wanted to be a pilot before" is an old goal. "I always wanted to be a pilot" is not.
+const PAST_GOAL = /\b(?:used to want to|wanted to(?=.*\b(?:before|previously|originally|at first)\b)|(?:previously|originally|at first),? I wanted to) (?:be|become)\s+(.+)/i;
 const END_INTEREST =
   /\b(?:no longer (?:interested in|love|enjoy)|lost interest in|not interested in(?=.*\banymore\b)|used to (?:love|enjoy)|(?:don't|do not) (?:love|enjoy)(?=.*\banymore\b))\s+(.+)/i;
 const END_EXPERIENCE = new RegExp(String.raw`${I_DID}(?:dropped out of|dropped|quit|resigned from|left(?=.*\b(?:club|team|society|group|band|job|internship|course|university)\b))\s+(.+)`, "i");
@@ -32,7 +34,7 @@ const clean = (s: string) =>
     // "debate club because I have exams" from matching the stored "debate club".
     .replace(/\s+(?:because|since|as I|so that)\s.*$/i, "")
     .replace(/\s+(?:yesterday|today|(?:last|this|next) (?:week|month|term|semester|summer|year))$/i, "")
-    .replace(/\s+(?:now|anymore|instead)$/i, "")
+    .replace(/\s+(?:now|anymore|instead|before|previously|originally|at first)$/i, "")
     .trim();
 
 function splitClauses(note: string): string[] {
@@ -66,6 +68,8 @@ export function extractWithRules(note: string): Extraction {
       continue;
     } else if ((match = clause.match(END_GOAL))) {
       push("end", "goal", clean(match[1]!), "Student no longer wants this", clause);
+    } else if (!NEGATED.test(clause) && (match = clause.match(PAST_GOAL))) {
+      push("end", "goal", clean(match[1]!), "Student wanted this in the past", clause);
     } else if ((match = clause.match(END_INTEREST))) {
       push("end", "interest", clean(match[1]!), "Student lost interest", clause);
     } else if (NEGATED.test(clause)) {
