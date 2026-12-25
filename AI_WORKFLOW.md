@@ -1,14 +1,12 @@
 # How I used AI
 
-I used Claude (in Claude Code) for most of this project. This file says what it did, what I did, and what went wrong.
+I used Claude (in Claude Code) as my main tool for this project. I did not ask for code straight away. I worked in steps, and had the plan challenged and the app tested with realistic notes.
 
 ## 1. Why did I use AI?
 
-**What Claude did:** explained the brief, compared designs, wrote the code and tests, and drafted the README and this file.
+**What I decided:** I chose TypeScript and SQLite, so anyone can run the project without a database server. I also set the order of the work: understand the brief, study the problems, compare solutions, challenge the plan, and only then build.
 
-**What I did:** I chose TypeScript and SQLite, so there is no database server to set up. I also decided the order of the work: understand the brief first, then study the problems, then compare solutions, then challenge the plan, and only then write code.
-
-The table design and the rules for updating a profile came from Claude's proposals.
+**What I used Claude for:** explaining the brief, comparing designs, writing the code and tests, and drafting the documentation. Claude proposed the table design and update rules, and I had it challenge them before any code was written.
 
 ## 2. How did I use AI to think through the problem?
 
@@ -30,9 +28,9 @@ The plan had no rule for "I changed my mind, I want design" when a student has s
 
 The same prompt also made the design smaller. Four item statuses became two, and a check for notes finishing out of order was left for later.
 
-### Mistakes in the AI's code
+### Mistakes in the AI's code, and how they were caught
 
-After the tests passed, I had Claude use its own app like a real student, with 34 everyday notes. This showed mistakes the tests had missed:
+All the tests passed, but I did not stop there. I had Claude use the app like a real student, with 34 everyday notes. This exposed mistakes the tests had missed:
 
 | Note | What the first version did |
 |---|---|
@@ -45,7 +43,7 @@ The debate club mistake was the worst, because the profile looked fine but was w
 
 To check that the new rules did not only fit those sentences, 10 new notes were written before running them. 8 of the 10 were right the first time. The README lists every note that still fails.
 
-Claude found and fixed these mistakes. What I take from it is that passing tests did not mean the code understood the notes.
+Passing tests did not mean the code understood the notes, so checking against realistic notes is now part of the project.
 
 ## 3. How would I go forward from here?
 

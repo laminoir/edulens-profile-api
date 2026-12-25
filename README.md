@@ -151,4 +151,4 @@ These are estimates to test, not measurements. The API already logs extraction t
 
 ## AI use
 
-This project was built with substantial help from Claude. See [AI_WORKFLOW.md](AI_WORKFLOW.md).
+I used Claude throughout this project. [AI_WORKFLOW.md](AI_WORKFLOW.md) explains how, including the mistakes that testing exposed.
