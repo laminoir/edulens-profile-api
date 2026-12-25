@@ -72,6 +72,8 @@ curl -X POST http://localhost:3000/students/maya/updates \
 { "error": { "code": "INVALID_INPUT", "message": "The note is empty" } }
 ```
 
+**Prefer Postman?** Import `postman_collection.json` and run the requests from top to bottom. It uses your local server. To try the [live demo](https://edulens-profile-api.onrender.com/students/maya/profile), set `baseUrl` to `https://edulens-profile-api.onrender.com`. The demo runs on a free plan, so the first request can take about a minute and saved notes are cleared when it sleeps. Use made-up notes only.
+
 | Status | Meaning |
 |---|---|
 | 201 | New note saved and processed |
