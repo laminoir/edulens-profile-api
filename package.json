@@ -10,6 +10,7 @@
     "start": "tsx src/server.ts",
     "test": "tsx --test test/api.test.ts",
     "check:notes": "tsx scripts/check-notes.ts",
+    "compare": "tsx scripts/compare.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

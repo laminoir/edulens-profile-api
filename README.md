@@ -80,6 +80,21 @@ curl -X POST http://localhost:3000/students/maya/updates \
 | 404 | No notes have been received for this student |
 | 502 | Extraction failed. The note is saved, the profile is unchanged, and sending it again retries it |
 
+## Optional: use real AI
+
+The rules are the default, so no key is needed. To use Google Gemini instead, copy `.env.example` to `.env` and set `GEMINI_API_KEY`. Then:
+
+```bash
+npm start            # notes are now extracted by Gemini
+npm run compare      # runs the sample notes through both, with mistakes, time, tokens and cost
+```
+
+Use made-up notes only. Google may use free-tier content to improve its products, and [its terms](https://ai.google.dev/gemini-api/terms) do not allow the API in services likely to be accessed by under-18s. The request asks Google not to store the interaction.
+
+If the AI fails, the API returns 502 and keeps the note. It does not quietly switch to the rules, because the quality of a profile would then change without anyone knowing.
+
+**Status:** tested with simulated replies in Google's documented format, but not yet with a live model.
+
 ## How it works
 
 1. **Validate** the request.
@@ -148,7 +163,7 @@ These are estimates to test, not measurements. The API already logs extraction t
 *Change:* return `202 Accepted` after saving the note and let a background worker process `pending` notes. The status column already supports this. Each student's notes must still be processed in order, so the in-memory queue would become a shared one. With several workers I would also move to PostgreSQL, because SQLite allows [one write transaction at a time](https://www.sqlite.org/lang_transaction.html).
 
 **3. Cost and privacy.** Assume 600 input and 200 output tokens per note. At [Gemini 4 Hydrogen's listed price](https://ai.google.dev/gemini-api/docs/pricing) of $1.50 and $7.50 per million tokens (checked 25 December 2026), 50,000 notes cost $45 + $75 = **$120 per week**, or about $0.0024 each. Thinking tokens and retries would add to this.
-*Change:* record tokens per note and set a budget alert. At this price, privacy deserves more attention than cost: [Gemini's terms](https://ai.google.dev/gemini-api/terms) say not to submit personal information to the free tier, and do not allow use in services likely to be accessed by under-18s. The provider has to be chosen with that in mind.
+*Change:* replace these assumptions with the measured tokens from `npm run compare`, and set a budget alert. At this price, privacy deserves more attention than cost: [Gemini's terms](https://ai.google.dev/gemini-api/terms) say not to submit personal information to the free tier, and do not allow use in services likely to be accessed by under-18s. The provider has to be chosen with that in mind.
 
 ## AI use
 
