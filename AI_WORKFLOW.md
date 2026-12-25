@@ -1,6 +1,6 @@
 # How I used AI
 
-I used Claude (in Claude Code) as my main tool for this project. I did not ask for code straight away. I worked in steps, and had the plan challenged and the app tested with realistic notes.
+I used Claude (in Claude Code) as my main tool. I did not ask for code straight away. I had the plan challenged first, and the app tested with realistic notes.
 
 ## 1. Why did I use AI?
 
@@ -32,7 +32,7 @@ The same prompt also made the design smaller. Four item statuses became two.
 
 ### A mistake my own note exposed
 
-I wrote this note, and Claude ran it through the app:
+I wrote this note (shortened here), and Claude ran it through the app:
 
 > I wanted to become a software engineer before, but now I'm also interested in HR and project management.
 
@@ -40,34 +40,25 @@ The app saved HR and project management, but ignored software engineering comple
 
 My note taught me three things. Passing tests doesn't always mean the app works well. Real people write in ways the app doesn't expect. And a small word like "before" can change the meaning.
 
-Claude showed me what the app had saved and changed the rule after I decided. My note is now in the automated tests. The rule needs a word such as "before", because "I always wanted to be a pilot" does not mean the goal is over.
+Claude changed the rule after I decided, and my note is now in the automated tests.
 
 ### More mistakes in the AI's code
 
-All the tests passed, but I did not stop there. I had Claude use the app like a real student, with 34 everyday notes. This exposed mistakes the tests had missed:
+All the tests passed, but I did not stop there. I had Claude use the app like a real student, with 34 everyday notes, and later review its own work as a strict hiring manager. This exposed mistakes the tests had missed:
 
-| Note | What the first version did |
+| Note | What went wrong |
 |---|---|
-| "I quit the debate club because I have exams" | Saved a new ended item called "debate club because I have exams". The real debate club stayed active |
-| "I used to love chess" | Added chess as a **current** interest |
-| "My friend built a game in Unity" | Gave the friend's project to the student |
-| "I built an app that helps people quit smoking" | Said the student had ended "smoking" |
+| "I quit the debate club because I have exams" | The app ended "debate club because I have exams". The real debate club stayed active |
+| "My friend built a game in Unity" | The student got the friend's project |
+| "I joined the chess club", then "I quit chess" | The student was still in the club |
 
-The debate club mistake was the worst, because the profile looked fine but was wrong. The fix removes reasons and dates from names, checks that the sentence is about the student, and looks at who the verb belongs to. The debate club case is now in the automated tests.
-
-Fixing sentences one by one can hide the real quality, so new notes were written with the expected answers decided before running them. Over three rounds, 27 of 40 were right the first time (68%). That is lower than the regression check suggests, so the README reports it as the honest figure. Those rounds also showed that a failed note was invisible in the profile. It is now listed there.
-
-A final review found one more problem: with a slow AI, "I joined chess club" could finish after "I quit chess club" and win. Each student's notes are now processed in order. The new test was checked by removing the fix and confirming that it fails.
-
-I then asked Claude to review its own work as a strict hiring manager. It found that after "I joined the chess club" and "I quit chess", the student was still in the club. It also found that one invented quote made the app throw away the whole AI reply, including any correct facts. Real Gemini had already triggered this twice. Both are fixed and tested.
-
-Passing tests did not mean the code understood the notes, so checking against realistic notes is now part of the project.
+These are the worst kind of mistake, because the profile looks fine but is wrong. All three are fixed. On 40 notes it had never seen, the app got 27 right the first time (68%), so I know it still misses things.
 
 ### Trying real AI
 
-I also connected Google Gemini as an option, and had Claude compare it with the rules on the same 51 made-up notes. Gemini got 37 exactly right and the rules got 42, but the rules had been improved using those notes.
+I also created a Gemini key, and Claude connected it and compared it with the rules on the same 51 made-up notes. Gemini got 37 exactly right and the rules got 42, but the rules had been improved using those notes.
 
-Gemini missed the Discord bot in the brief's own example. A clearer prompt fixed that, but the total was then 34 and 35 in two runs, partly because Gemini worded some answers differently. Fixing one example did not make the AI better overall, so every prompt change needs to be checked against all the notes.
+Gemini missed the Discord bot in the brief's own example. A clearer prompt fixed that, but the total was then 34 and 35 in two runs. Fixing one example did not make the AI better overall, so every prompt change needs to be checked against all the notes.
 
 ## 3. How would I go forward from here?
 

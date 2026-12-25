@@ -72,7 +72,7 @@ curl -X POST http://localhost:3000/students/maya/updates \
 { "error": { "code": "INVALID_INPUT", "message": "The note is empty" } }
 ```
 
-**Prefer Postman?** Import `postman_collection.json` and run the requests from top to bottom. It uses your local server. To try the [live demo](https://edulens-profile-api.onrender.com/students/maya/profile), set `baseUrl` to `https://edulens-profile-api.onrender.com`. The demo runs on a free plan, so the first request can take about a minute and saved notes are cleared when it sleeps. Use made-up notes only.
+**Prefer Postman?** Import `postman_collection.json` and run the requests from top to bottom. It uses your local server. To use the live demo instead, set `baseUrl` to `https://edulens-profile-api.onrender.com`. That address has no web page, so opening it in a browser only lists the two endpoints. The demo runs on a free plan, so the first request can take about a minute and saved notes are cleared when it sleeps. Use made-up notes only.
 
 | Status | Meaning |
 |---|---|
@@ -80,6 +80,7 @@ curl -X POST http://localhost:3000/students/maya/updates \
 | 200 | Profile returned, or the note matched the student's latest one and was reused |
 | 400 | Empty, too long (over 2,000 characters) or malformed input |
 | 404 | No notes have been received for this student |
+| 413 | The request is larger than 64 KB |
 | 502 | Extraction failed. The note is saved, the profile is unchanged, and sending it again retries it |
 
 ## Optional: use real AI
@@ -180,6 +181,7 @@ The rules were improved after those runs, so the 51 notes in `scripts/notes.json
 The last one matters most, because the profile looks correct but is not. Rules are enough to demonstrate the API, but not to understand real students. More limits:
 
 - Only shorter names are matched. "I quit the school chess club" does not end a stored "chess club".
+- Other ways of saying the same thing are missed, such as "I'd rather be an engineer" or "I am no longer in the robotics club". The response warns that nothing was recognized.
 - Goals are cut at "and": "a job in research and development" becomes "job in research".
 - Note order is kept in memory, so it works for one running server. Several servers would need a shared queue.
 - Failed notes are not retried automatically. The profile lists them under `unprocessedNotes`, so they can be sent again.
