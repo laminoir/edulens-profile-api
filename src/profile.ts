@@ -86,6 +86,11 @@ function applyExtraction(db: Db, studentId: string, noteId: number, extraction: 
     .prepare("SELECT id, category, name, status FROM profile_items WHERE student_id = ? AND category = 'goal' AND status = 'active'")
     .all(studentId) as Item[];
 
+  // Say so when nothing was understood. Silence would look like success.
+  if (extraction.operations.length === 0) {
+    warnings.push("The note was saved, but nothing in it was recognized, so the profile was not changed.");
+  }
+
   for (const op of extraction.operations) {
     const change = applyOperation(db, studentId, noteId, op);
     if (change) changes.push(change);
@@ -140,6 +145,7 @@ function applyOperation(db: Db, studentId: string, noteId: number, op: Operation
 export function getProfile(db: Db, studentId: string) {
   if (!db.prepare("SELECT 1 FROM students WHERE id = ?").get(studentId)) return null;
 
+  // With MAX(), SQLite takes note_id from the same row, so this is the note behind the latest change.
   const items = db
     .prepare(`
       SELECT i.category, i.name, i.status, MAX(c.id) AS last_change, c.note_id AS lastChangedByNote
@@ -160,5 +166,14 @@ export function getProfile(db: Db, studentId: string) {
       WHERE c.student_id = ? ORDER BY c.id DESC LIMIT ?`)
     .all(studentId, RECENT_CHANGES);
 
-  return { studentId, current: group("active"), past: group("ended"), recentChanges };
+  // A failed note must be visible, or the student would think it had been counted.
+  const unprocessedNotes = db
+    .prepare(`
+      SELECT n.id AS noteId, n.text, n.status, n.created_at AS receivedAt FROM notes n
+      WHERE n.student_id = ? AND n.status != 'processed'
+        AND NOT EXISTS (SELECT 1 FROM notes later WHERE later.student_id = n.student_id AND later.id > n.id AND later.text = n.text AND later.status = 'processed')
+      ORDER BY n.id`)
+    .all(studentId);
+
+  return { studentId, current: group("active"), past: group("ended"), recentChanges, unprocessedNotes };
 }

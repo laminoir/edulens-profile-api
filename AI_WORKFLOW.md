@@ -4,6 +4,8 @@ I used Claude (in Claude Code) as my main tool for this project. I did not ask f
 
 ## 1. Why did I use AI?
 
+I used AI because I wanted to compare different ideas before choosing one, and I wanted something that would check and challenge the work.
+
 **What I decided:** I chose TypeScript and SQLite, so anyone can run the project without a database server. I also set the order of the work: understand the brief, study the problems, compare solutions, challenge the plan, and only then build.
 
 **What I used Claude for:** explaining the brief, comparing designs, writing the code and tests, and drafting the documentation. Claude proposed the table design and update rules, and I had it challenge them before any code was written.
@@ -28,7 +30,19 @@ The plan had no rule for "I changed my mind, I want design" when a student has s
 
 The same prompt also made the design smaller. Four item statuses became two.
 
-### Mistakes in the AI's code, and how they were caught
+### A mistake my own note exposed
+
+I wrote this note, and Claude ran it through the app:
+
+> I wanted to become a software engineer before, but now I'm also interested in HR and project management.
+
+The app saved HR and project management, but ignored software engineering completely. We looked at three options: ignore it, save it as a current goal, or save it as an old goal. I chose an old goal. "Before" describes the past, and old goals are still part of a student's journey.
+
+My note taught me three things. Passing tests doesn't always mean the app works well. Real people write in ways the app doesn't expect. And a small word like "before" can change the meaning.
+
+Claude showed me what the app had saved and changed the rule after I decided. My note is now in the automated tests. The rule needs a word such as "before", because "I always wanted to be a pilot" does not mean the goal is over.
+
+### More mistakes in the AI's code
 
 All the tests passed, but I did not stop there. I had Claude use the app like a real student, with 34 everyday notes. This exposed mistakes the tests had missed:
 
@@ -41,7 +55,7 @@ All the tests passed, but I did not stop there. I had Claude use the app like a 
 
 The debate club mistake was the worst, because the profile looked fine but was wrong. The fix removes reasons and dates from names, checks that the sentence is about the student, and looks at who the verb belongs to. The debate club case is now in the automated tests.
 
-To check that the new rules did not only fit those sentences, 10 new notes were written before running them. 8 of the 10 were right the first time. A later check with unusual notes found that "I left biology club" did nothing, so that was fixed too. The README lists the notes from this set that still fail.
+Fixing sentences one by one can hide the real quality, so new notes were written with the expected answers decided before running them. Over three rounds, 27 of 40 were right the first time (68%). That is lower than the regression check suggests, so the README reports it as the honest figure. Those rounds also showed that a failed note was invisible in the profile. It is now listed there.
 
 A final review found one more problem: with a slow AI, "I joined chess club" could finish after "I quit chess club" and win. Each student's notes are now processed in order. The new test was checked by removing the fix and confirming that it fails.
 
@@ -49,10 +63,10 @@ Passing tests did not mean the code understood the notes, so checking against re
 
 ## 3. How would I go forward from here?
 
-With 50,000 students and real AI calls, I expect these problems first:
+With 50,000 students and real AI calls, I would work on these problems in this order:
 
-1. **AI mistakes.** The debate club example shows why I put this first: a wrong update can look correct, so nobody notices it. I would collect more real examples, check them by hand, and test every prompt change against them. Students would confirm risky changes, such as ending a goal.
-2. **Slow responses.** Many students may send notes at the same time. The API already saves the note first, so it could reply immediately and let a background worker do the AI call. Each student's notes are already handled in order on one server, but several servers would need a shared queue.
-3. **Cost and privacy.** The README estimates about $120 per week for 50,000 notes, based on token counts I assumed. Privacy matters more than that cost, because student notes are personal and free AI plans may use them to improve their products.
+1. **Privacy.** Students may share personal thoughts and sensitive information in their notes. Their data should be protected, and they should know how their information is being used before it is sent to an external AI service. In practice, that means asking for permission first, removing names and contact details where possible, and choosing a provider whose rules are suitable for students. Free AI plans may use notes to improve their products, so I would not use one for real students.
+2. **AI mistakes.** A wrong update can look correct, as the debate club example shows. I would collect more real examples, check them by hand, and test every prompt change against them. Students would confirm risky changes, such as ending a goal.
+3. **Slow responses and cost.** The API already saves the note first, so it could reply immediately and let a background worker do the AI call. Each student's notes are handled in order on one server, but several servers would need a shared queue. The README estimates about $120 per week for 50,000 notes, based on assumed token counts.
 
 Before changing anything, I would measure how long AI calls take, how often they fail, and how often the result is wrong.

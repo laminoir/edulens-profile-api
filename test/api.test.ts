@@ -58,6 +58,16 @@ test("repeated and conflicting notes create no duplicates and lose no history", 
   const rejoined = await send({ text: "I rejoined Debate Club!" });
   assert.equal(rejoined.json().changes[0].action, "reactivated");
 
+  // A goal described in the past is kept as an old goal, not ignored.
+  await send({ text: "I wanted to become a software engineer before, but now I'm also interested in HR and project management." });
+  const updated = await profile();
+  assert.ok(names(updated.past.goals).includes("software engineer"));
+  assert.deepEqual(names(updated.current.interests), ["HR", "project management"]);
+
+  // A note the app cannot understand is reported, not silently accepted.
+  const vague = await send({ text: "Had a busy week" });
+  assert.deepEqual([vague.json().changes.length, vague.json().warnings.length], [0, 1]);
+
   // Two notes at once: the older one is slower, but the newer one must still win.
   const slow = setup(async (note) => {
     await setTimeout(note.includes("joined") ? 50 : 1);
@@ -84,7 +94,9 @@ test("bad input and broken AI output are handled without losing the note", async
     const failed = await send({ text: SAMPLE });
     assert.equal(failed.statusCode, 502);
     assert.equal(failed.json().error.noteId, 1);
-    assert.deepEqual((await profile()).recentChanges, []);
+    const saved = await profile();
+    assert.deepEqual(saved.recentChanges, []);
+    assert.equal(saved.unprocessedNotes[0].text, SAMPLE);
   }
 
   // The AI recovers and the student sends the same note again.
@@ -92,4 +104,5 @@ test("bad input and broken AI output are handled without losing the note", async
   const retry = await send({ text: SAMPLE });
   assert.equal(retry.json().note.id, 1);
   assert.equal(retry.json().changes.length, 4);
+  assert.deepEqual((await profile()).unprocessedNotes, []);
 });
