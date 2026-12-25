@@ -56,7 +56,7 @@ These are the worst kind of mistake, because the profile looks fine but is wrong
 
 ### Trying real AI
 
-I also created a Gemini key, and Claude connected it and compared it with the rules on the same 51 made-up notes. Gemini got 37 exactly right and the rules got 42, but the rules had been improved using those notes.
+I also created a Gemini key, and  connected it and compared it with the rules on the same 51 made-up notes. Gemini got 37 exactly right and the rules got 42, but the rules had been improved using those notes.
 
 Gemini missed the Discord bot in the brief's own example. A clearer prompt fixed that, but the total was then 34 and 35 in two runs. Fixing one example did not make the AI better overall, so every prompt change needs to be checked against all the notes.
 
