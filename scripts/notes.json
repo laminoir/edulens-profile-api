@@ -8,5 +8,15 @@
   {"note": "I want to learn Rust.", "expected": ["add goal: learn Rust"]},
   {"note": "Spent the weekend at a hackathon, our team came second!", "expected": ["add experience: hackathon"]},
   {"note": "I dropped my phone yesterday.", "expected": []},
-  {"note": "Been getting really good at Figma lately.", "expected": ["add skill: Figma"]}
+  {"note": "Been getting really good at Figma lately.", "expected": ["add skill: Figma"]},
+  {"note": "I left the drama club since it clashed with work.", "expected": ["end experience: drama club"]},
+  {"note": "Last month I joined the coding society and I enjoy chess and painting.", "expected": ["add experience: coding society", "add interest: chess", "add interest: painting"]},
+  {"note": "I used to enjoy photography.", "expected": ["end interest: photography"]},
+  {"note": "My sister built a website in React.", "expected": []},
+  {"note": "I want to quit the swimming team.", "expected": ["add goal: quit the swimming team"]},
+  {"note": "My goal is to become a nurse.", "expected": ["add goal: nurse"]},
+  {"note": "I just started a podcast about history.", "expected": ["add experience: podcast about history"]},
+  {"note": "I don't enjoy maths anymore, but I am learning Java and Docker.", "expected": ["end interest: maths", "add skill: Java", "add skill: Docker"]},
+  {"note": "Thinking about switching from law to medicine.", "expected": ["add goal: medicine", "end goal: law"]},
+  {"note": "Hope everyone had a great holiday!", "expected": []}
 ]

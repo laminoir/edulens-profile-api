@@ -4,19 +4,32 @@ import { findSkills } from "./skills.ts";
 // A small, predictable extractor. It understands a limited set of phrasings
 // (listed in the README) and skips anything else instead of guessing.
 
+// The verb must belong to the student: "I quit chess", not "an app that helps people quit smoking".
+const I_DID = String.raw`^(?:.*\bI(?:'ve| have)?\s+|we\s+)?(?:(?:just|also|now|recently|finally)\s+)*`;
+
+const ABOUT_SOMEONE_ELSE = /^(?:he|she|they|my (?:friend|brother|sister|mother|mom|father|dad|cousin|classmate|teacher|parent)s?)\b/i;
 const NEGATED = /\b(?:not|never|stopped|gave up|\w+n't)\b/i;
 const END_GOAL = /\b(?:no longer want|(?:don't|do not) want(?=.*\banymore\b))(?: to)?(?: (?:be|become))?\s+(.+)/i;
-const END_INTEREST = /\b(?:no longer interested in|lost interest in)\s+(.+)/i;
-const END_EXPERIENCE = /\b(?:dropped out of|dropped|quit|resigned from)\s+(.+)/i;
-const GOAL = /\b(?:want|hope|plan|aim|would like|'d like)\s+(?:to\s+)?(?:(?:be|become|get|find|land)\s+)?(.+)/i;
-const INTEREST = /\b(?:interested in|passionate about|curious about|love|enjoy)\s+(.+)/i;
-const EXPERIENCE = /\b(?:built|created|developed|launched|joined|rejoined|volunteered at|interned at|worked (?:at|on))\s+(.+)/i;
+const END_INTEREST =
+  /\b(?:no longer (?:interested in|love|enjoy)|lost interest in|used to (?:love|enjoy)|(?:don't|do not) (?:love|enjoy)(?=.*\banymore\b))\s+(.+)/i;
+const END_EXPERIENCE = new RegExp(String.raw`${I_DID}(?:dropped out of|dropped|quit|resigned from)\s+(.+)`, "i");
+const GOAL =
+  /\b(?:(?:want|would like|'d like)(?:\s+to)?|(?:hope|plan|aim|goal is)\s+to)\s+(?:(?:be|become|get|find|land)\s+(?!better\b))?(.+)/i;
+const INTEREST = /\b(?:interested in|passionate about|curious about|love|enjoy)\s+(?!my\b|you\b)(.+)/i;
+const EXPERIENCE = new RegExp(
+  String.raw`${I_DID}(?:built|created|developed|launched|joined|rejoined|won|started(?!\s+(?:to|learning|using)\b)|volunteered at|interned at|worked (?:at|on))\s+(.+)`,
+  "i",
+);
 const USES_SKILL = /\b(?:learned|learnt|learning|know|use|used|using|practised|practiced|practicing)\b/i;
 const CHANGED_MIND = /\bchanged my mind\b/i;
 
 const clean = (s: string) =>
   s
     .replace(/^(?:an?|the|my|our)\s+/i, "")
+    // Reasons and dates are not part of the name. Keeping them would stop
+    // "debate club because I have exams" from matching the stored "debate club".
+    .replace(/\s+(?:because|since|as I|so that)\s.*$/i, "")
+    .replace(/\s+(?:yesterday|today|(?:last|this|next) (?:week|month|term|semester|summer|year))$/i, "")
     .replace(/\s+(?:now|anymore|instead)$/i, "")
     .trim();
 
@@ -31,6 +44,7 @@ export function extractWithRules(note: string): Extraction {
   const operations: Operation[] = [];
   let goalChanged = false;
   let listingSkills = false; // lets "I know Python and SQL" carry over to "SQL"
+  let listingInterests = false; // the same for "I love physics and math"
 
   const push = (action: Operation["action"], category: Operation["category"], name: string, reason: string, quote = name) => {
     if (name) operations.push({ action, category, name, quote, reason });
@@ -38,10 +52,14 @@ export function extractWithRules(note: string): Extraction {
 
   for (const clause of splitClauses(note.replace(/[‘’]/g, "'"))) {
     const wasListingSkills: boolean = listingSkills;
+    const wasListingInterests: boolean = listingInterests;
     listingSkills = false;
+    listingInterests = false;
     let match: RegExpMatchArray | null;
 
-    if ((match = clause.match(END_GOAL))) {
+    if (ABOUT_SOMEONE_ELSE.test(clause)) {
+      continue;
+    } else if ((match = clause.match(END_GOAL))) {
       push("end", "goal", clean(match[1]!), "Student no longer wants this", clause);
     } else if ((match = clause.match(END_INTEREST))) {
       push("end", "interest", clean(match[1]!), "Student lost interest", clause);
@@ -58,6 +76,10 @@ export function extractWithRules(note: string): Extraction {
       else if (/\binstead$/i.test(clause)) goalChanged = true;
     } else if ((match = clause.match(INTEREST))) {
       push("add", "interest", clean(match[1]!), "Student stated this interest", clause);
+      listingInterests = true;
+    } else if (wasListingInterests && /^[\w+#.-]+(?: [\w+#.-]+)?$/.test(clause)) {
+      push("add", "interest", clean(clause), "Student stated this interest", clause);
+      listingInterests = true;
     } else {
       const skills = findSkills(clause);
       if ((match = clause.match(EXPERIENCE))) {

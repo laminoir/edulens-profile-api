@@ -49,6 +49,13 @@ test("repeated and conflicting notes create no duplicates and lose no history", 
   assert.equal(unclear.json().warnings.length, 1);
   saved = await profile();
   assert.deepEqual(names(saved.current.goals), ["designer", "teacher", "nurse"]);
+
+  // Extra words in a note must not hide which stored item it is about.
+  await send({ text: "I joined the debate club" });
+  await send({ text: "I quit the debate club because I have exams" });
+  assert.deepEqual(names((await profile()).past.experiences), ["debate club"]);
+  const rejoined = await send({ text: "I rejoined Debate Club!" });
+  assert.equal(rejoined.json().changes[0].action, "reactivated");
 });
 
 test("bad input and broken AI output are handled without losing the note", async () => {

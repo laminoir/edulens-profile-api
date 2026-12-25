@@ -17,7 +17,7 @@ The server listens on `http://localhost:3000`. To change the port or database pa
 
 ```bash
 npm test             # 3 automated tests
-npm run check:notes  # runs the extractor on 10 varied notes, including ones it gets wrong
+npm run check:notes  # runs the extractor on 20 varied notes, including ones it gets wrong
 ```
 
 ## Try both endpoints
@@ -113,23 +113,25 @@ A unique constraint on student, category and normalized name lets the database i
 
 The extractor uses rules. It understands phrasings such as:
 
-- **Experiences:** built, created, developed, launched, joined, volunteered at, interned at, worked on
-- **Endings:** dropped, quit, resigned from, no longer interested in, no longer want
-- **Goals:** want, hope, plan, aim, would like
+- **Experiences:** built, created, developed, launched, joined, started, won, volunteered at, interned at, worked on
+- **Endings:** dropped, quit, resigned from, no longer interested in, used to love, no longer want
+- **Goals:** want, hope to, plan to, aim to, would like, my goal is to
 - **Interests:** interested in, passionate about, love, enjoy
 - **Skills:** a short list in `src/skills.ts`, when the student says they use, know or are learning them
 
-It extracts 7 of the 10 notes in `scripts/notes.json` exactly as expected. That is a small hand-picked set, not an accuracy estimate. The misses:
+It extracts 15 of the 20 notes in `scripts/notes.json` exactly as expected. The last 10 were written before the current rules were run on them, and 8 of those passed the first time. This is a small hand-written set, not an accuracy estimate. The misses:
 
 | Note | Problem |
 |---|---|
 | "Spent the weekend at a hackathon…" | Unknown phrasing, so nothing is extracted |
 | "Been getting really good at Figma lately." | Unknown phrasing, so nothing is extracted |
+| "I left the drama club…" | "Left" is skipped on purpose: "I left my bag at home" is not an ending |
+| "Thinking about switching from law to medicine." | Unknown phrasing, so nothing is extracted |
 | "I dropped my phone yesterday." | **Wrong:** recorded as an ended experience |
 
-The third kind matters most, because the profile looks correct but is not. Two more limits:
+The last kind matters most, because the profile looks correct but is not. Two more limits:
 
-- In "I love Java and JavaScript", only the first interest is saved.
+- "A job in research and development" is cut to "job in research", because "and" separates parts of a note.
 - A failed note is retried only if it is sent again before another note.
 
 There is no authentication, as the brief asks, so this should not hold real student data yet.
