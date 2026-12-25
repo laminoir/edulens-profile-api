@@ -12,4 +12,5 @@ const extractor = apiKey ? geminiExtractor(apiKey, process.env.GEMINI_MODEL || u
 const app = buildApp(db, extractor, { logger: true });
 app.log.info(`Extracting with ${apiKey ? "Gemini" : "built-in rules"}`);
 
-await app.listen({ port: Number(process.env.PORT || 3000), host: "127.0.0.1" });
+// Only this computer can connect by default. A hosting service needs HOST=0.0.0.0.
+await app.listen({ port: Number(process.env.PORT || 3000), host: process.env.HOST || "127.0.0.1" });

@@ -49,7 +49,7 @@ export function buildApp(db: Db, extract: Extractor, options: { logger?: boolean
     return getProfile(db, id) ?? reply.code(404).send(problem("STUDENT_NOT_FOUND", `No notes have been received for student '${id}'`));
   });
 
-  app.setNotFoundHandler((_request, reply) => reply.code(404).send(problem("ROUTE_NOT_FOUND", "This endpoint does not exist")));
+  app.setNotFoundHandler((_request, reply) => reply.code(404).send(problem("ROUTE_NOT_FOUND", "This endpoint does not exist. Use POST /students/:id/updates or GET /students/:id/profile")));
 
   app.setErrorHandler((error: FastifyError | Error, request, reply) => {
     if (error instanceof z.ZodError) {
