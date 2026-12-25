@@ -61,12 +61,18 @@ A final review found one more problem: with a slow AI, "I joined chess club" cou
 
 Passing tests did not mean the code understood the notes, so checking against realistic notes is now part of the project.
 
+### Trying real AI
+
+I also connected Google Gemini as an option, and had Claude compare it with the rules on the same 51 made-up notes. Gemini got 37 exactly right and the rules got 42, but the rules had been improved using those notes.
+
+Gemini missed the Discord bot in the brief's own example. A clearer prompt fixed that, but the total went down to 34, partly because Gemini worded some answers differently. Fixing one example did not make the AI better overall, so every prompt change needs to be checked against all the notes.
+
 ## 3. How would I go forward from here?
 
 With 50,000 students and real AI calls, I would work on these problems in this order:
 
 1. **Privacy.** Students may share personal thoughts and sensitive information in their notes. Their data should be protected, and they should know how their information is being used before it is sent to an external AI service. In practice, that means asking for permission first, removing names and contact details where possible, and choosing a provider whose rules are suitable for students. Free AI plans may use notes to improve their products, so I would not use one for real students.
 2. **AI mistakes.** A wrong update can look correct, as the debate club example shows. I would collect more real examples, check them by hand, and test every prompt change against them. Students would confirm risky changes, such as ending a goal.
-3. **Slow responses and cost.** The API already saves the note first, so it could reply immediately and let a background worker do the AI call. Each student's notes are handled in order on one server, but several servers would need a shared queue. The README estimates about $120 per week for 50,000 notes, based on assumed token counts.
+3. **Slow responses and cost.** The API already saves the note first, so it could reply immediately and let a background worker do the AI call. Each student's notes are handled in order on one server, but several servers would need a shared queue. In my test, Gemini usually took 1 to 3 seconds per note, and some calls had to be retried. The README estimates about $16 per week for 50,000 notes, based on the tokens measured in that test.
 
-Before changing anything, I would measure how long AI calls take, how often they fail, and how often the result is wrong.
+Before changing anything, I would repeat these measurements with more notes: how long AI calls take, how often they fail, and how often the result is wrong.
