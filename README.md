@@ -17,7 +17,7 @@ The server listens on `http://localhost:3000`. To change the port or database pa
 
 ```bash
 npm test             # 3 automated tests
-npm run check:notes  # runs the extractor on 21 varied notes, including ones it gets wrong
+npm run check:notes  # runs the extractor on 51 varied notes, including ones it gets wrong
 ```
 
 ## Try both endpoints
@@ -109,31 +109,45 @@ A unique constraint on student, category and normalized name lets the database i
 
 **A matching quote is not proof.** It catches invented facts and explains each change, but a real quote can still be misunderstood.
 
+**A failed note is visible.** GET lists it under `unprocessedNotes`. Otherwise a student could believe a note had been counted when it had not.
+
+**Alternatives I did not use:**
+
+| Option | Why not here |
+|---|---|
+| One JSON profile per student | Simple, but duplicates and history become hard to control |
+| Rebuilding the profile from events | Complete history, but too much machinery for two endpoints |
+| Trusting an AI confidence score | Models [tend to be overconfident](https://arxiv.org/abs/2306.13063) |
+| Fuzzy name matching | Would catch typos, but could merge Java and JavaScript |
+
 **Assumptions where the brief is silent:** the first note creates the student, "recent" means the last 20 changes, and a note with nothing recognizable is saved with no changes.
 
 ## Known limits
 
 The extractor uses rules. It understands phrasings such as:
 
-- **Experiences:** built, created, developed, launched, joined, started, won, volunteered at, interned at, worked on
-- **Endings:** dropped, quit, resigned from, left (a club, team, job or course), no longer interested in, used to love, no longer want, wanted to be (with "before" or "at first")
+- **Experiences:** built, created, made (a project), developed, launched, joined, started, won, volunteered at, interned at, worked on
+- **Endings:** dropped, quit, resigned from, stopped going to, left (a club, team, job or course), no longer interested in, used to love, no longer want, wanted to be (with "before" or "at first")
 - **Goals:** want, hope to, plan to, aim to, would like, my goal is to
 - **Interests:** interested in, passionate about, love, enjoy
 - **Skills:** a short list in `src/skills.ts`, when the student says they use, know, are learning or are good at them
 
-It extracts 18 of the 21 notes in `scripts/notes.json` exactly as expected. Ten of them were unseen when first run, and 8 passed. The rules have been extended since, so 18 of 21 is a regression check on a small hand-written set, not an accuracy estimate. The misses:
+**How well does it work?** On 40 notes it had never seen, it got **27 exactly right (68%)** the first time each was run. Of the 13 misses, 9 left something out and 4 saved a name with extra or wrong words. None added a fact about someone else.
+
+The rules were improved after those runs, so the 51 notes in `scripts/notes.json` are now a regression check (42 pass), not a measure of accuracy. They were also written for this project, not by real students. Some that still fail:
 
 | Note | Problem |
 |---|---|
-| "Spent the weekend at a hackathon…" | Unknown phrasing, so nothing is extracted |
+| "I got accepted into a summer research program!" | Unknown phrasing, so nothing is extracted |
 | "Thinking about switching from law to medicine." | Unknown phrasing, so nothing is extracted |
+| "We won second place in the robotics competition." | Saved as "second place in the robotics competition" |
 | "I dropped my phone yesterday." | **Wrong:** recorded as an ended experience |
 
-The last one matters most, because the profile looks correct but is not. Three more limits:
+The last one matters most, because the profile looks correct but is not. Rules are enough to demonstrate the API, but not to understand real students. More limits:
 
 - Goals are cut at "and": "a job in research and development" becomes "job in research".
 - Note order is kept in memory, so it works for one running server. Several servers would need a shared queue.
-- A failed note is retried only if it is sent again before another note.
+- Failed notes are not retried automatically. The profile lists them under `unprocessedNotes`, so they can be sent again.
 
 There is no authentication, as the brief asks, so this should not hold real student data yet.
 
@@ -142,6 +156,7 @@ There is no authentication, as the brief asks, so this should not hold real stud
 These are estimates to test, not measurements. The API already logs extraction time and the number of changes per note, which gives a starting point.
 
 **1. AI mistakes.** Google's own documentation warns that output can match a schema and still be [semantically incorrect](https://ai.google.dev/gemini-api/docs/structured-output).
+The rules already miss about a third of new notes, so they would be replaced by an AI model that has to beat them on the same notes.
 *Change:* grow `notes.json` into a larger set reviewed by people, and run it before every prompt or model change. Ask students to confirm only the risky changes, such as ending a goal.
 
 **2. Slow responses.** At one note per student per week, the average is only 50,000 ÷ 604,800 seconds ≈ 0.08 notes per second. Bursts are the real problem. If 5,000 students write within 10 minutes and each AI call takes 3 seconds, about 8.3 × 3 = 25 calls are in progress at once.

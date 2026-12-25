@@ -51,7 +51,7 @@ All the tests passed, but I did not stop there. I had Claude use the app like a 
 
 The debate club mistake was the worst, because the profile looked fine but was wrong. The fix removes reasons and dates from names, checks that the sentence is about the student, and looks at who the verb belongs to. The debate club case is now in the automated tests.
 
-To check that the new rules did not only fit those sentences, 10 new notes were written before running them. 8 of the 10 were right the first time. A later check with unusual notes found that "I left biology club" did nothing, so that was fixed too. The README lists the notes from this set that still fail.
+Fixing sentences one by one can hide the real quality, so new notes were written with the expected answers decided before running them. Over three rounds, 27 of 40 were right the first time (68%). That is lower than the regression check suggests, so the README reports it as the honest figure. Those rounds also showed that a failed note was invisible in the profile. It is now listed there.
 
 A final review found one more problem: with a slow AI, "I joined chess club" could finish after "I quit chess club" and win. Each student's notes are now processed in order. The new test was checked by removing the fix and confirming that it fails.
 

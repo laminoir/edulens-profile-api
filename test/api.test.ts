@@ -90,7 +90,9 @@ test("bad input and broken AI output are handled without losing the note", async
     const failed = await send({ text: SAMPLE });
     assert.equal(failed.statusCode, 502);
     assert.equal(failed.json().error.noteId, 1);
-    assert.deepEqual((await profile()).recentChanges, []);
+    const saved = await profile();
+    assert.deepEqual(saved.recentChanges, []);
+    assert.equal(saved.unprocessedNotes[0].text, SAMPLE);
   }
 
   // The AI recovers and the student sends the same note again.
@@ -98,4 +100,5 @@ test("bad input and broken AI output are handled without losing the note", async
   const retry = await send({ text: SAMPLE });
   assert.equal(retry.json().note.id, 1);
   assert.equal(retry.json().changes.length, 4);
+  assert.deepEqual((await profile()).unprocessedNotes, []);
 });

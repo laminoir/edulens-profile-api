@@ -160,5 +160,14 @@ export function getProfile(db: Db, studentId: string) {
       WHERE c.student_id = ? ORDER BY c.id DESC LIMIT ?`)
     .all(studentId, RECENT_CHANGES);
 
-  return { studentId, current: group("active"), past: group("ended"), recentChanges };
+  // A failed note must be visible, or the student would think it had been counted.
+  const unprocessedNotes = db
+    .prepare(`
+      SELECT n.id AS noteId, n.text, n.status, n.created_at AS receivedAt FROM notes n
+      WHERE n.student_id = ? AND n.status != 'processed'
+        AND NOT EXISTS (SELECT 1 FROM notes later WHERE later.student_id = n.student_id AND later.id > n.id AND later.text = n.text AND later.status = 'processed')
+      ORDER BY n.id`)
+    .all(studentId);
+
+  return { studentId, current: group("active"), past: group("ended"), recentChanges, unprocessedNotes };
 }
