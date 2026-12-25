@@ -8,7 +8,7 @@ I used AI because I wanted to compare different ideas before choosing one, and I
 
 **What I decided:** I chose TypeScript and SQLite, so anyone can run the project without a database server. I also set the order of the work: understand the brief, study the problems, compare solutions, challenge the plan, and only then build.
 
-**What I used Claude for:** I used Claude to compare designs, learn how to build the project, explore possible solutions, and get feedback to identify mistakes, improve the overall quality of my work and draft the documentation. Claude also wrote the code and tests. It proposed the table design and update rules, and I had it challenge them before any code was written.
+**What I used Claude for:** I used Claude to compare designs, to learn how to build the project, explore possible solutions, and get feedback to identify mistakes ,improve the overall quality of my work and draft the documentation. It proposed the table design and update rules and I had it challenge them before any code was written. That made the design simpler and exposed a missing rule for students who change their mind.
 
 ## 2. How did I use AI to think through the problem?
 
