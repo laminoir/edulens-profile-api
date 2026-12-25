@@ -11,8 +11,8 @@ const ABOUT_SOMEONE_ELSE = /^(?:he|she|they|my (?:friend|brother|sister|mother|m
 const NEGATED = /\b(?:not|never|stopped|gave up|\w+n't)\b/i;
 const END_GOAL = /\b(?:no longer want|(?:don't|do not) want(?=.*\banymore\b))(?: to)?(?: (?:be|become))?\s+(.+)/i;
 const END_INTEREST =
-  /\b(?:no longer (?:interested in|love|enjoy)|lost interest in|used to (?:love|enjoy)|(?:don't|do not) (?:love|enjoy)(?=.*\banymore\b))\s+(.+)/i;
-const END_EXPERIENCE = new RegExp(String.raw`${I_DID}(?:dropped out of|dropped|quit|resigned from)\s+(.+)`, "i");
+  /\b(?:no longer (?:interested in|love|enjoy)|lost interest in|not interested in(?=.*\banymore\b)|used to (?:love|enjoy)|(?:don't|do not) (?:love|enjoy)(?=.*\banymore\b))\s+(.+)/i;
+const END_EXPERIENCE = new RegExp(String.raw`${I_DID}(?:dropped out of|dropped|quit|resigned from|left(?=.*\b(?:club|team|society|group|band|job|internship|course|university)\b))\s+(.+)`, "i");
 const GOAL =
   /\b(?:(?:want|would like|'d like)(?:\s+to)?|(?:hope|plan|aim|goal is)\s+to)\s+(?:(?:be|become|get|find|land)\s+(?!better\b))?(.+)/i;
 const INTEREST = /\b(?:interested in|passionate about|curious about|love|enjoy)\s+(?!my\b|you\b)(.+)/i;
@@ -20,7 +20,9 @@ const EXPERIENCE = new RegExp(
   String.raw`${I_DID}(?:built|created|developed|launched|joined|rejoined|won|started(?!\s+(?:to|learning|using)\b)|volunteered at|interned at|worked (?:at|on))\s+(.+)`,
   "i",
 );
-const USES_SKILL = /\b(?:learned|learnt|learning|know|use|used|using|practised|practiced|practicing)\b/i;
+// "a website" or "a mobile app in React", straight after another experience.
+const ANOTHER_THING = /^an? [\w-]+(?: [\w-]+)?(?: (?:in|using|with) .+)?$/i;
+const USES_SKILL = /\b(?:learned|learnt|learning|good at|know|use|used|using|practised|practiced|practicing)\b/i;
 const CHANGED_MIND = /\bchanged my mind\b/i;
 
 const clean = (s: string) =>
@@ -45,6 +47,7 @@ export function extractWithRules(note: string): Extraction {
   let goalChanged = false;
   let listingSkills = false; // lets "I know Python and SQL" carry over to "SQL"
   let listingInterests = false; // the same for "I love physics and math"
+  let listingExperiences = false; // and for "I built a robot and a website"
 
   const push = (action: Operation["action"], category: Operation["category"], name: string, reason: string, quote = name) => {
     if (name) operations.push({ action, category, name, quote, reason });
@@ -53,8 +56,10 @@ export function extractWithRules(note: string): Extraction {
   for (const clause of splitClauses(note.replace(/[‘’]/g, "'"))) {
     const wasListingSkills: boolean = listingSkills;
     const wasListingInterests: boolean = listingInterests;
+    const wasListingExperiences: boolean = listingExperiences;
     listingSkills = false;
     listingInterests = false;
+    listingExperiences = false;
     let match: RegExpMatchArray | null;
 
     if (ABOUT_SOMEONE_ELSE.test(clause)) {
@@ -82,11 +87,13 @@ export function extractWithRules(note: string): Extraction {
       listingInterests = true;
     } else {
       const skills = findSkills(clause);
-      if ((match = clause.match(EXPERIENCE))) {
+      const experience = clause.match(EXPERIENCE)?.[1] ?? (wasListingExperiences && ANOTHER_THING.test(clause) ? clause : null);
+      if (experience) {
         // "a Discord bot in TypeScript" is the project "Discord bot" plus a skill.
-        const project = match[1]!.replace(/\s+(?:in|using|with)\s+(.+)$/i, (tail, tool) => (findSkills(tool).length ? "" : tail));
+        const project = experience.replace(/\s+(?:in|using|with)\s+(.+)$/i, (tail, tool) => (findSkills(tool).length ? "" : tail));
         push("add", "experience", clean(project), "Student described this experience", clause);
         listingSkills = skills.length > 0;
+        listingExperiences = true;
       } else {
         const isBareSkill = skills.length === 1 && skills[0]!.quote.length === clause.length;
         listingSkills = USES_SKILL.test(clause) || (wasListingSkills && isBareSkill);

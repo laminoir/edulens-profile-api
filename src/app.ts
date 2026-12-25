@@ -1,4 +1,4 @@
-import Fastify, { type FastifyError } from "fastify";
+import Fastify, { type FastifyError, type FastifyReply } from "fastify";
 import { z } from "zod";
 import type { Db } from "./db.ts";
 import type { Extractor } from "./extraction.ts";
@@ -23,7 +23,14 @@ const body = z.object(
 const problem = (code: string, message: string, extra = {}) => ({ error: { code, message, ...extra } });
 
 export function buildApp(db: Db, extract: Extractor, options: { logger?: boolean } = {}) {
-  const app = Fastify({ logger: options.logger ?? false, bodyLimit: 64 * 1024 });
+  const app = Fastify({
+    logger: options.logger ?? false,
+    bodyLimit: 64 * 1024,
+    // Errors raised before routing, such as a malformed URL, use the same format as the rest.
+    frameworkErrors: (error, _request, reply: FastifyReply) => {
+      reply.code(error.statusCode ?? 400).send(problem("INVALID_REQUEST", error.message));
+    },
+  });
 
   app.post("/students/:id/updates", async (request, reply) => {
     const { id } = params.parse(request.params);

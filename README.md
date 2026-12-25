@@ -114,24 +114,23 @@ A unique constraint on student, category and normalized name lets the database i
 The extractor uses rules. It understands phrasings such as:
 
 - **Experiences:** built, created, developed, launched, joined, started, won, volunteered at, interned at, worked on
-- **Endings:** dropped, quit, resigned from, no longer interested in, used to love, no longer want
+- **Endings:** dropped, quit, resigned from, left (a club, team, job or course), no longer interested in, used to love, no longer want
 - **Goals:** want, hope to, plan to, aim to, would like, my goal is to
 - **Interests:** interested in, passionate about, love, enjoy
-- **Skills:** a short list in `src/skills.ts`, when the student says they use, know or are learning them
+- **Skills:** a short list in `src/skills.ts`, when the student says they use, know, are learning or are good at them
 
-It extracts 15 of the 20 notes in `scripts/notes.json` exactly as expected. The last 10 were written before the current rules were run on them, and 8 of those passed the first time. This is a small hand-written set, not an accuracy estimate. The misses:
+It extracts 17 of the 20 notes in `scripts/notes.json` exactly as expected. The last 10 were unseen when first run, and 8 passed. The rules have been extended since, so 17 of 20 is a regression check on a small hand-written set, not an accuracy estimate. The misses:
 
 | Note | Problem |
 |---|---|
 | "Spent the weekend at a hackathon…" | Unknown phrasing, so nothing is extracted |
-| "Been getting really good at Figma lately." | Unknown phrasing, so nothing is extracted |
-| "I left the drama club…" | "Left" is skipped on purpose: "I left my bag at home" is not an ending |
 | "Thinking about switching from law to medicine." | Unknown phrasing, so nothing is extracted |
 | "I dropped my phone yesterday." | **Wrong:** recorded as an ended experience |
 
-The last kind matters most, because the profile looks correct but is not. Two more limits:
+The last one matters most, because the profile looks correct but is not. Three more limits:
 
-- "A job in research and development" is cut to "job in research", because "and" separates parts of a note.
+- Goals are cut at "and": "a job in research and development" becomes "job in research".
+- If two different notes are processed at once and the older one finishes last, it wins. This was reproduced with a simulated slow extractor; the built-in rules finish too quickly for it to be likely. It must be fixed before adding real AI calls.
 - A failed note is retried only if it is sent again before another note.
 
 There is no authentication, as the brief asks, so this should not hold real student data yet.
@@ -140,11 +139,11 @@ There is no authentication, as the brief asks, so this should not hold real stud
 
 These are estimates to test, not measurements. The API already logs extraction time and the number of changes per note, which gives a starting point.
 
-**1. Slow responses.** At one note per student per week, the average is only 50,000 ÷ 604,800 seconds ≈ 0.08 notes per second. Bursts are the real problem. If 5,000 students write within 10 minutes and each AI call takes 3 seconds, about 8.3 × 3 = 25 calls are in progress at once.
-*Change:* return `202 Accepted` after saving the note and let a background worker process `pending` notes. The status column already supports this. Notes from one student must be processed in order, so a slow older note cannot overwrite a newer one. With several workers I would also move to PostgreSQL, because SQLite allows [one write transaction at a time](https://www.sqlite.org/lang_transaction.html).
-
-**2. AI mistakes.** Google's own documentation warns that output can match a schema and still be [semantically incorrect](https://ai.google.dev/gemini-api/docs/structured-output).
+**1. AI mistakes.** Google's own documentation warns that output can match a schema and still be [semantically incorrect](https://ai.google.dev/gemini-api/docs/structured-output).
 *Change:* grow `notes.json` into a larger set reviewed by people, and run it before every prompt or model change. Ask students to confirm only the risky changes, such as ending a goal.
+
+**2. Slow responses.** At one note per student per week, the average is only 50,000 ÷ 604,800 seconds ≈ 0.08 notes per second. Bursts are the real problem. If 5,000 students write within 10 minutes and each AI call takes 3 seconds, about 8.3 × 3 = 25 calls are in progress at once.
+*Change:* return `202 Accepted` after saving the note and let a background worker process `pending` notes. The status column already supports this. Notes from one student must be processed in order, so a slow older note cannot overwrite a newer one (see Known limits). With several workers I would also move to PostgreSQL, because SQLite allows [one write transaction at a time](https://www.sqlite.org/lang_transaction.html).
 
 **3. Cost and privacy.** Assume 600 input and 200 output tokens per note. At [Gemini 4 Hydrogen's listed price](https://ai.google.dev/gemini-api/docs/pricing) of $1.50 and $7.50 per million tokens (checked 25 December 2026), 50,000 notes cost $45 + $75 = **$120 per week**, or about $0.0024 each. Thinking tokens and retries would add to this.
 *Change:* record tokens per note and set a budget alert. At this price, privacy deserves more attention than cost: [Gemini's terms](https://ai.google.dev/gemini-api/terms) say not to submit personal information to the free tier, and do not allow use in services likely to be accessed by under-18s. The provider has to be chosen with that in mind.

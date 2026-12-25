@@ -41,7 +41,7 @@ All the tests passed, but I did not stop there. I had Claude use the app like a 
 
 The debate club mistake was the worst, because the profile looked fine but was wrong. The fix removes reasons and dates from names, checks that the sentence is about the student, and looks at who the verb belongs to. The debate club case is now in the automated tests.
 
-To check that the new rules did not only fit those sentences, 10 new notes were written before running them. 8 of the 10 were right the first time. The README lists every note that still fails.
+To check that the new rules did not only fit those sentences, 10 new notes were written before running them. 8 of the 10 were right the first time. A later check with unusual notes found that "I left biology club" did nothing, so that was fixed too. The README lists the notes from this set that still fail.
 
 Passing tests did not mean the code understood the notes, so checking against realistic notes is now part of the project.
 
