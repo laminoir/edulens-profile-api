@@ -36,7 +36,7 @@ const clean = (s: string) =>
     // "debate club because I have exams" from matching the stored "debate club".
     .replace(/\s+(?:because|since|as I|so that)\s.*$/i, "")
     .replace(/\s+(?:yesterday|today|(?:last|this|next) (?:week|month|term|semester|summer|year))$/i, "")
-    .replace(/\s+(?:now|anymore|instead|before|previously|originally|at first)$/i, "")
+    .replace(/\s+(?:now|again|anymore|instead|before|previously|originally|at first)$/i, "")
     .trim();
 
 // "part-time job to focus on exams" is "part-time job"; "magazine as an editor" is "magazine".

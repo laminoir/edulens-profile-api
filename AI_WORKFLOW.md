@@ -59,6 +59,8 @@ Fixing sentences one by one can hide the real quality, so new notes were written
 
 A final review found one more problem: with a slow AI, "I joined chess club" could finish after "I quit chess club" and win. Each student's notes are now processed in order. The new test was checked by removing the fix and confirming that it fails.
 
+I then asked Claude to review its own work as a strict hiring manager. It found that after "I joined the chess club" and "I quit chess", the student was still in the club. It also found that one invented quote made the app throw away the whole AI reply, including any correct facts. Real Gemini had already triggered this twice. Both are fixed and tested.
+
 Passing tests did not mean the code understood the notes, so checking against realistic notes is now part of the project.
 
 ### Trying real AI

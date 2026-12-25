@@ -58,6 +58,16 @@ test("repeated and conflicting notes create no duplicates and lose no history", 
   const rejoined = await send({ text: "I rejoined Debate Club!" });
   assert.equal(rejoined.json().changes[0].action, "reactivated");
 
+  // A shorter name still ends the right item, but only when one item fits.
+  await send({ text: "I joined the chess club" });
+  await send({ text: "I quit chess" });
+  assert.deepEqual(names((await profile()).current.experiences), ["debate club"]);
+  await send({ text: "I joined chess club again" });
+  await send({ text: "I joined the chess team" });
+  const ambiguous = await send({ text: "I quit chess" });
+  assert.deepEqual([ambiguous.json().changes.length, ambiguous.json().warnings.length], [0, 1]);
+  assert.deepEqual(names((await profile()).current.experiences), ["debate club", "chess club", "chess team"]);
+
   // A goal described in the past is kept as an old goal, not ignored.
   await send({ text: "I wanted to become a software engineer before, but now I'm also interested in HR and project management." });
   const updated = await profile();
@@ -98,6 +108,12 @@ test("bad input and broken AI output are handled without losing the note", async
     assert.deepEqual(saved.recentChanges, []);
     assert.equal(saved.unprocessedNotes[0].text, SAMPLE);
   }
+
+  // One invented fact is left out with a warning. The supported one is kept.
+  const supported = { action: "add", category: "interest", name: "chess", quote: "I enjoy chess", reason: "Stated" };
+  const mixed = setup(async () => JSON.stringify({ operations: [supported, invented], goalChanged: false }));
+  const partial = await mixed.send({ text: "I enjoy chess" });
+  assert.deepEqual([names(partial.json().changes), partial.json().warnings.length], [["chess"], 1]);
 
   // The AI recovers and the student sends the same note again.
   aiReply = null;

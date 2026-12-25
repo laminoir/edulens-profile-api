@@ -115,7 +115,7 @@ This does not show that the rules are better. They were improved using these not
 1. **Validate** the request.
 2. **Save the note.** It is the only thing that cannot be recreated.
 3. **Extract** a list of `add` and `end` operations, one note at a time per student, with a 15-second limit.
-4. **Check the result** as untrusted data: valid JSON, expected shape, and every quote present in the note.
+4. **Check the result** as untrusted data: valid JSON, expected shape, and a quote from the note behind every change. A change without one is left out with a warning. If none has one, the whole result is rejected.
 5. **Update the profile and change log** in one transaction.
 
 | Table | Purpose |
@@ -136,6 +136,8 @@ A unique constraint on student, category and normalized name lets the database i
 **Only the latest note is checked for repeats.** This absorbs retries and double-clicks. Rejecting every repeat would stop a student from returning to an earlier goal in the same words.
 
 **Notes from one student are processed in arrival order.** Otherwise a slow "I joined chess club" could finish after "I quit chess club" and win. Students never wait for each other, but one stuck note can delay the same student's next note by up to 15 seconds.
+
+**A shorter name can end a longer one.** "I quit chess" ends the stored "chess club" if it is the only match. With two matches, both are kept and the response includes a warning. Skills need an exact name, because "React" is not "React Native".
 
 **A matching quote is not proof.** It catches invented facts and explains each change, but a real quote can still be misunderstood.
 
@@ -175,6 +177,7 @@ The rules were improved after those runs, so the 51 notes in `scripts/notes.json
 
 The last one matters most, because the profile looks correct but is not. Rules are enough to demonstrate the API, but not to understand real students. More limits:
 
+- Only shorter names are matched. "I quit the school chess club" does not end a stored "chess club".
 - Goals are cut at "and": "a job in research and development" becomes "job in research".
 - Note order is kept in memory, so it works for one running server. Several servers would need a shared queue.
 - Failed notes are not retried automatically. The profile lists them under `unprocessedNotes`, so they can be sent again.

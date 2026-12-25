@@ -42,7 +42,7 @@ async function processNote({ db, extract, timeoutMs }: Dependencies, studentId: 
 
   // Extract outside any transaction, so a slow AI call never holds the database lock.
   const started = performance.now();
-  let extraction: Extraction;
+  let extraction: ReturnType<typeof parseExtraction>;
   try {
     const raw = await withTimeout(extract(text), timeoutMs, () => new ExtractionError("The extractor took too long"));
     extraction = parseExtraction(raw, text);
@@ -56,6 +56,9 @@ async function processNote({ db, extract, timeoutMs }: Dependencies, studentId: 
   // Profile, log and note status change together or not at all.
   const { changes, warnings } = db.transaction(() => {
     const result = applyExtraction(db, studentId, noteId, extraction);
+    if (extraction.rejected.length > 0) {
+      result.warnings.push(`Left out because the extractor's quote is not in the note: ${extraction.rejected.join(", ")}.`);
+    }
     db.prepare("UPDATE notes SET status = 'processed' WHERE id = ?").run(noteId);
     return result;
   }).immediate();
@@ -92,6 +95,12 @@ function applyExtraction(db: Db, studentId: string, noteId: number, extraction: 
   }
 
   for (const op of extraction.operations) {
+    const matches = op.action === "end" ? findLongerNames(db, studentId, op) : [];
+    if (matches.length > 1) {
+      warnings.push(`"${op.name}" could mean ${matches.join(" or ")}. All were kept because the note does not say which one ended.`);
+      continue;
+    }
+    if (matches[0]) op.name = matches[0];
     const change = applyOperation(db, studentId, noteId, op);
     if (change) changes.push(change);
   }
@@ -111,6 +120,20 @@ function applyExtraction(db: Db, studentId: string, noteId: number, extraction: 
     }
   }
   return { changes, warnings };
+}
+
+// "I quit chess" can be about the stored "chess club". Without this, the club would stay current
+// while "chess" appears in the past. Skills are left out: "React" is not "React Native".
+function findLongerNames(db: Db, studentId: string, op: Operation): string[] {
+  if (op.category === "skill") return [];
+  const key = normalize(op.name);
+  const stored = db
+    .prepare("SELECT name, normalized_key AS key, status FROM profile_items WHERE student_id = ? AND category = ?")
+    .all(studentId, op.category) as { name: string; key: string; status: Item["status"] }[];
+  if (!key || stored.some((item) => item.key === key)) return [];
+
+  const words = key.split(" ");
+  return stored.filter((item) => item.status === "active" && words.every((word) => item.key.split(" ").includes(word))).map((item) => item.name);
 }
 
 function applyOperation(db: Db, studentId: string, noteId: number, op: Operation): Change | null {

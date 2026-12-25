@@ -25,7 +25,7 @@ export class ExtractionError extends Error {}
 
 const comparable = (s: string) => s.replace(/[‘’]/g, "'").replace(/\s+/g, " ").toLowerCase();
 
-export function parseExtraction(raw: string, note: string): Extraction {
+export function parseExtraction(raw: string, note: string): Extraction & { rejected: string[] } {
   let json: unknown;
   try {
     json = JSON.parse(raw);
@@ -38,8 +38,12 @@ export function parseExtraction(raw: string, note: string): Extraction {
 
   // A matching quote does not prove the meaning is right, but a missing one proves it was invented.
   const source = comparable(note);
-  if (result.data.operations.some((op) => !source.includes(comparable(op.quote)))) {
+  const isSupported = (op: Operation) => source.includes(comparable(op.quote));
+  const operations = result.data.operations.filter(isSupported);
+  const rejected = result.data.operations.filter((op) => !isSupported(op)).map((op) => op.name);
+  // One invented fact should not cost the student the good ones. If all are invented, nothing can be trusted.
+  if (rejected.length > 0 && operations.length === 0) {
     throw new ExtractionError("The extractor quoted text that is not in the note");
   }
-  return result.data;
+  return { ...result.data, operations, rejected };
 }
