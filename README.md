@@ -155,15 +155,18 @@ There is no authentication, as the brief asks, so this should not hold real stud
 
 These are estimates to test, not measurements. The API already logs extraction time and the number of changes per note, which gives a starting point.
 
-**1. AI mistakes.** Google's own documentation warns that output can match a schema and still be [semantically incorrect](https://ai.google.dev/gemini-api/docs/structured-output).
+**1. Privacy.** Students may share personal thoughts and sensitive information, so they should know how it is used before it reaches an outside AI service. [Gemini's terms](https://ai.google.dev/gemini-api/terms), for example, say not to submit personal information to the free tier, and do not allow use in services likely to be accessed by under-18s.
+*Change:* ask for permission before sending a note, remove names and contact details where possible, and choose a provider whose terms fit students. Students also need a way to delete their notes, which this version does not have.
+
+**2. AI mistakes.** Google's own documentation warns that output can match a schema and still be [semantically incorrect](https://ai.google.dev/gemini-api/docs/structured-output).
 The rules already miss about a third of new notes, so they would be replaced by an AI model that has to beat them on the same notes.
 *Change:* grow `notes.json` into a larger set reviewed by people, and run it before every prompt or model change. Ask students to confirm only the risky changes, such as ending a goal.
 
-**2. Slow responses.** At one note per student per week, the average is only 50,000 ÷ 604,800 seconds ≈ 0.08 notes per second. Bursts are the real problem. If 5,000 students write within 10 minutes and each AI call takes 3 seconds, about 8.3 × 3 = 25 calls are in progress at once.
+**3. Slow responses.** At one note per student per week, the average is only 50,000 ÷ 604,800 seconds ≈ 0.08 notes per second. Bursts are the real problem. If 5,000 students write within 10 minutes and each AI call takes 3 seconds, about 8.3 × 3 = 25 calls are in progress at once.
 *Change:* return `202 Accepted` after saving the note and let a background worker process `pending` notes. The status column already supports this. Each student's notes must still be processed in order, so the in-memory queue would become a shared one. With several workers I would also move to PostgreSQL, because SQLite allows [one write transaction at a time](https://www.sqlite.org/lang_transaction.html).
 
-**3. Cost and privacy.** Assume 600 input and 200 output tokens per note. At [Gemini 4 Hydrogen's listed price](https://ai.google.dev/gemini-api/docs/pricing) of $1.50 and $7.50 per million tokens (checked 25 December 2026), 50,000 notes cost $45 + $75 = **$120 per week**, or about $0.0024 each. Thinking tokens and retries would add to this.
-*Change:* record tokens per note and set a budget alert. At this price, privacy deserves more attention than cost: [Gemini's terms](https://ai.google.dev/gemini-api/terms) say not to submit personal information to the free tier, and do not allow use in services likely to be accessed by under-18s. The provider has to be chosen with that in mind.
+**4. Cost.** Assume 600 input and 200 output tokens per note. At [Gemini 4 Hydrogen's listed price](https://ai.google.dev/gemini-api/docs/pricing) of $1.50 and $7.50 per million tokens (checked 25 December 2026), 50,000 notes cost $45 + $75 = **$120 per week**, or about $0.0024 each. Thinking tokens and retries would add to this.
+*Change:* record tokens per note and set a budget alert.
 
 ## AI use
 
